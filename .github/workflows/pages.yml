@@ -23,6 +23,12 @@ jobs:
       - run: git diff --exit-code -- src/app.js src/core.js src/model.js
       - run: npm run check
       - run: npm run build
+      - name: Install locked coverage tools
+        if: github.event_name == 'pull_request'
+        run: npm ci --prefix .github/coverage --ignore-scripts
+      - name: Report authored coverage
+        if: github.event_name == 'pull_request'
+        run: npm --prefix .github/coverage run report
       - uses: actions/configure-pages@v5.0.0
         if: github.event_name != 'pull_request'
       - uses: actions/upload-pages-artifact@v3.0.1
