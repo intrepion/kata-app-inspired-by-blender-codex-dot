@@ -53,4 +53,29 @@ test('exports visible geometry and saves a loadable document; shortcut undo and 
  e('file').files=[{size:json.length,text:async()=>json}];await e('file').onchange();A.equal(e('status').textContent,'Project opened.');A.equal(Number(e('object-count').textContent),previous);
  const reopened=await boot(u.storage);A.equal(Number(reopened.e('object-count').textContent),previous);
 });
+test('oversized or canceled imports do not replace edits, and inspector input keeps keyboard focus',async()=>{
+ const u=await boot(),{e}=u;u.controls('add')[0].click();
+ const name=e('name');name.value='Keep my mesh';name.onchange();
+ const save=()=>u.storage.get('kata-formyard-v1');const original=save();
+ const count=Number(e('object-count').textContent);
+ name.focus();u.key('Delete');A.equal(Number(e('object-count').textContent),count);
+ const position=u.controls('prop').find(x=>x.dataset.prop==='position');
+ const prior=position.value;position.value='';position.onchange();A.equal(position.value,prior);
+ e('file').files=[];await e('file').onchange();A.equal(save(),original);
+ e('file').files=[{size:1024*1024+1,text:async()=>A.fail('oversized file must not be read')}];
+ await e('file').onchange();A.match(e('status').textContent,/must be under 1 MB/);A.equal(save(),original);
+ u.setConfirm(false);
+ const empty=JSON.stringify({format:'kata-formyard',version:1,name:'An empty workspace',objects:[]});
+ e('file').files=[{size:empty.length,text:async()=>empty}];await e('file').onchange();
+ A.equal(save(),original);A.equal(Number(e('object-count').textContent),count);
+});
+test('viewport ignores unrelated pointer buttons and cancels panning on pointer cancel',async()=>{
+ const u=await boot(),v=u.e('viewport');
+ const p={button:1,pointerId:3,clientX:220,clientY:250};
+ const before=u.draw.length;v.onpointerdown(p);v.onpointermove({...p,clientX:340});A.equal(u.draw.length,before);
+ v.onpointerdown({...p,button:2});v.onpointermove({...p,button:2,clientX:300,clientY:350});
+ A.ok(u.draw.length>before);
+ v.onpointercancel();const canceled=u.draw.length;v.onpointermove({...p,button:2,clientX:400});
+ A.equal(u.draw.length,canceled);
+});
 after(()=>fs.writeFileSync('stage/ui.json',JSON.stringify(globalThis.__coverage__??{})));
