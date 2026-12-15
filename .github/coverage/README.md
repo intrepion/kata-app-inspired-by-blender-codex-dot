@@ -18,3 +18,15 @@ scene editing, undo and redo, reload persistence, wireframe rendering, OBJ
 download, and project import recovery and confirmation. The same interactions
 run against the instrumented copy; counters are merged only after source-map
 validation. The default CI report remains unchanged.
+
+Set `COVERAGE_DETAILS` to an absolute path to save the detailed authored
+statement, function, and branch counters alongside the summary.
+
+### Remaining defensive branches
+
+Three branches remain in the report. The Undo and Redo handlers defensively
+accept a missing history snapshot, but their controls are disabled in that
+state; tests check that the shortcuts also leave empty history alone. The
+preview server repeats its path containment check after rejecting dot-leading
+components and alternate separators. Tests check the public rejection response
+without bypassing the earlier checks.

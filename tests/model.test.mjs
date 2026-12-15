@@ -16,3 +16,19 @@ test('history preserves snapshots and clears redo on a new edit',()=>{let h=new 
 test('bounded history keeps the latest snapshots',()=>{let h=new History(2);[1,2,3].forEach(n=>h.push(n));assert.equal(h.past.length,2);assert.equal(h.undo(4),3);assert.equal(h.undo(3),2);assert.equal(h.undo(2),null);});
 test('triangle picking computes barycentric coordinates',()=>{assert.deepEqual(barycentric([.25,.25],[0,0],[1,0],[0,1]),[.5,.25,.25]);assert.equal(barycentric([2,2],[0,0],[1,0],[0,1]),null);});
 test('bounds include all transformed visible geometry',()=>{let d={objects:[object('cube','cube',{position:[3,0,0],scale:[2,1,1]})]};assert.deepEqual(bounds(d),{center:[3,0,0],size:4});});
+
+test('missing project name falls back without changing scene geometry',()=>{
+ const doc=starter();delete doc.name;
+ const restored=validate(doc);
+ assert.equal(restored.name,'Untitled scene');
+ assert.deepEqual(restored.objects,doc.objects);
+});
+test('invalid primitive and degenerate picking are rejected explicitly',()=>{
+ assert.throws(()=>primitive('teapot'),/Unknown primitive/);
+ assert.equal(barycentric([1,1],[0,0],[1,1],[2,2]),null);
+});
+test('redo returns no snapshot until an edit is undone',()=>{
+ const h=new History();h.push({name:'previous'});
+ assert.equal(h.redo({name:'current'}),null);
+ assert.deepEqual(h.undo({name:'current'}),{name:'previous'});
+});
